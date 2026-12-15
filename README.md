@@ -2,50 +2,34 @@
 
 [![CI](https://github.com/Mavitu56/BigO/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Mavitu56/BigO/actions/workflows/ci.yml)
 
-Aplicativo mobile desenvolvido com **React Native** e **Expo**, utilizando a biblioteca **react-native-vision-camera** para reconhecimento de códigos em imagens e classificação automática.
+Aplicativo mobile desenvolvido com **React Native** e **Expo** para reconhecimento de códigos pela câmera e classificação automática da complexidade de algoritmos (**notação Big-O**).
 
 ---
 
-## 🚀 Tecnologias
+## Tecnologias
 
-- [React Native](https://reactnative.dev/)
-- [Expo](https://expo.dev/)
-- [react-native-vision-camera](https://mrousavy.com/react-native-vision-camera/)
-- [react-native-vision-camera-text-recognition](<[https://mrousavy.com/react-native-vision-camera/](https://github.com/gev2002/react-native-vision-camera-text-recognition)>)
-- [TypeScript](https://www.typescriptlang.org/) (opcional, se estiver usando)
-
----
-
-## ✅ Funcionalidades principais
-
-- Reconhecimento em tempo real de códigos a partir de uma foto tira pela câmera.
-- Classificação automática usando modelos de IA treinados.
+- **React Native** `0.76.9` & **Expo** `~52` (`expo-router`)
+- **TypeScript**
+- **react-native-vision-camera** & **react-native-vision-camera-text-recognition**
+- **@react-native-ml-kit/text-recognition**
+- **react-native-fast-opencv** & **react-native-image-crop-picker**
 
 ---
 
-## 🛠️ Como rodar o projeto localmente
+## Funcionalidades Principais
 
-1. **Clone o repositório**:
+- Captura e reconhecimento de texto/código diretamente pela câmera ou galeria.
+- Classificação automática da complexidade Big-O com modelos de IA treinados.
+
+---
+
+## Como Rodar Localmente
 
 ```bash
-git clone https://github.com/seu-usuario/seu-repo.git
-cd seu-repo
-```
-
-2. **Instale as dependências**:
-
-```bash
+git clone https://github.com/Mavitu56/BigO.git
+cd BigO
 npm install
-```
-
-3. **Instale o Expo CLI (caso não tenha):**:
-
-```bash
-npm install -g expo-cli
-```
-
-4. **Rode no seu dispositivo Android:**:
-
-```bash
 npx expo run:android
 ```
+
+> **Nota sobre branches:** `master` é a branch padrão histórica (protegida). O desenvolvimento atualizado está nas branches **`main`** e **`front-model`** (mais recente).

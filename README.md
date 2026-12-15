@@ -1,50 +1,35 @@
-# Welcome to your Expo app 👋
+# 📷 Big O Analyser
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+[![CI](https://github.com/Mavitu56/BigO/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Mavitu56/BigO/actions/workflows/ci.yml)
 
-## Get started
+Aplicativo mobile desenvolvido com **React Native** e **Expo** para reconhecimento de códigos pela câmera e classificação automática da complexidade de algoritmos (**notação Big-O**).
 
-1. Install dependencies
+---
 
-   ```bash
-   npm install
-   ```
+## Tecnologias
 
-2. Start the app
+- **React Native** `0.76.9` & **Expo** `~52` (`expo-router`)
+- **TypeScript**
+- **react-native-vision-camera** & **react-native-vision-camera-text-recognition**
+- **@react-native-ml-kit/text-recognition**
+- **react-native-fast-opencv** & **react-native-image-crop-picker**
 
-   ```bash
-    npx expo start
-   ```
+---
 
-In the output, you'll find options to open the app in a
+## Funcionalidades Principais
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+- Captura e reconhecimento de texto/código diretamente pela câmera ou galeria.
+- Classificação automática da complexidade Big-O com modelos de IA treinados.
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+---
 
-## Get a fresh project
-
-When you're ready, run:
+## Como Rodar Localmente
 
 ```bash
-npm run reset-project
+git clone https://github.com/Mavitu56/BigO.git
+cd BigO
+npm install
+npx expo run:android
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+> **Nota sobre branches:** `master` é a branch padrão histórica (protegida). O desenvolvimento atualizado está nas branches **`main`** e **`front-model`** (mais recente).

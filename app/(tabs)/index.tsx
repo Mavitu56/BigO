@@ -1,74 +1,299 @@
-import { Image, StyleSheet, Platform } from 'react-native';
-
-import { HelloWave } from '@/components/HelloWave';
-import ParallaxScrollView from '@/components/ParallaxScrollView';
-import { ThemedText } from '@/components/ThemedText';
+import {
+  View,
+  TextInput,
+  StyleSheet,
+  TouchableOpacity,
+  Text,
+  Image,
+  Button,
+  KeyboardAvoidingView,
+  ScrollView,
+  Platform,
+  ActivityIndicator, // Importado para exibir o loading
+} from 'react-native';
+import { useRouter, useLocalSearchParams } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { ThemedView } from '@/components/ThemedView';
+import { useState } from 'react';
+
+import TextRecognition from '@react-native-ml-kit/text-recognition';
+import { PhotoRecognizer } from 'react-native-vision-camera-text-recognition';
+import { PhotoProvider } from '@/context/PhotoProvider';
+
+import {
+  BorderTypes,
+  ColorConversionCodes,
+  DataTypes,
+  ObjectType,
+  OpenCV,
+  AdaptiveThresholdTypes,
+  ThresholdTypes,
+  MorphShapes,
+  MorphTypes,
+  InterpolationFlags,
+} from 'react-native-fast-opencv';
+import * as fs from 'expo-file-system';
 
 export default function HomeScreen() {
+  const router = useRouter();
+
+  const [textImage, settextImage] = useState<string>('');
+  const [isLoading, setIsLoading] = useState<boolean>(false); // Estado para controlar o loading
+  const { imageUri } = useLocalSearchParams(); // pega a imagem passada por parâmetro
+  const imageUriString = imageUri?.toString();
+
+  const [processedImageUri, setProcessedImageUri] = useState<string | null>(
+    null
+  );
+
+  const handlePhotoPress = () => {
+    setProcessedImageUri(null);
+    settextImage('');
+    router.push('/cam');
+  };
+
+  /**  Filtros */
+  // Voltar para a imagem original
+  const resetFilter = () => {
+    setProcessedImageUri(null);
+  };
+
+  // Função para processar a imagem
+  // Converte a imagem para tons de cinza
+  const processImage = async () => {
+    if (!imageUriString) return;
+
+    // Lê o arquivo e converte para base64
+    const base64 = await fs.readAsStringAsync(imageUriString, {
+      encoding: fs.EncodingType.Base64,
+    });
+
+    // Cria matriz a partir do base64
+    const src = OpenCV.base64ToMat(base64);
+    const dst = OpenCV.createObject(ObjectType.Mat, 0, 0, DataTypes.CV_8U);
+
+    // Converte para tons de cinza
+    OpenCV.invoke('cvtColor', src, dst, ColorConversionCodes.COLOR_BGR2GRAY);
+
+    // Aplica um desfoque gaussiano
+    const kernel = OpenCV.createObject(ObjectType.Size, 5, 5);
+
+    OpenCV.invoke('GaussianBlur', dst, dst, kernel, 0);
+
+    // Converte de volta para base64
+    const result = OpenCV.toJSValue(dst);
+
+    // Gera um nome único para o arquivo temporário baseado na imagem
+    const tempFilePath =
+      fs.cacheDirectory + `processed_image_${Date.now()}.png`;
+    await fs.writeAsStringAsync(tempFilePath, result.base64, {
+      encoding: fs.EncodingType.Base64,
+    });
+    setProcessedImageUri(tempFilePath);
+
+    // Libera recursos
+    OpenCV.clearBuffers();
+  };
+
+  const handleRecognizePress = async () => {
+    setIsLoading(true); // Ativa o estado de carregamento
+    console.log('Starting text recognition with react-native-mlkit...');
+    try {
+      // Usa o arquivo processado se existir, senão usa o original
+      const imagePath = processedImageUri || imageUriString;
+      const result = await TextRecognition.recognize(imagePath);
+      settextImage(result.text);
+      console.log('Recognized text:\n', result.text);
+      // console.log(`IP:${IP}`);
+      fetch(`http://localhost:3000/analyze-complexity`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ code: result.text }),
+      })
+        .then((response) => response.json())
+        .then((data) => {
+          console.log('Server response:', data);
+          router.push({
+            pathname: '/result',
+            params: { value: JSON.stringify(data) },
+          });
+        })
+        .catch((error) => {
+          console.error('Error sending recognized text to server:', error);
+        });
+    } catch (error) {
+      console.error('Text recognition failed:', error);
+    } finally {
+      setIsLoading(false); // Desativa o estado de carregamento
+    }
+  };
+
+  const photoRecognizer = async () => {
+    console.log(
+      'Starting text reognition with react-native-vision-camera-text-recognition...'
+    );
+
+    try {
+      const result = await PhotoRecognizer({
+        uri: imageUriString,
+      });
+
+      console.log('Recognized text:\n', result.resultText);
+    } catch (error) {
+      console.error('Erro ao processar:', error);
+    } finally {
+      setIsLoading(false); // Desativa o estado de carregamento
+    }
+  };
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12'
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-        <ThemedText>
-          Tap the Explore tab to learn more about what's included in this starter app.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          When you're ready, run{' '}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+    <PhotoProvider>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
+          <ThemedView style={styles.containerMain}>
+            <TouchableOpacity
+              style={styles.cameraButton}
+              onPress={handlePhotoPress}
+            >
+              <Ionicons name="camera" size={32} color="white" />
+              <Text style={styles.cameraText}>Tirar Foto</Text>
+            </TouchableOpacity>
+            <View style={styles.container}>
+              {imageUri == null ? (
+                <Text> Nenhuma imagem carregada</Text>
+              ) : (
+                <Image
+                  source={{
+                    uri: processedImageUri || imageUriString,
+                  }}
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'contain',
+                  }}
+                />
+              )}
+            </View>
+            {imageUriString && (
+              <View
+                style={{
+                  flexDirection: 'row',
+                  justifyContent: 'space-between',
+                  marginVertical: 16,
+                }}
+              >
+                <TouchableOpacity
+                  style={{ flex: 1, alignItems: 'center' }}
+                  onPress={resetFilter}
+                >
+                  <Text style={{ color: '#007AFF', fontWeight: 'bold' }}>
+                    Original
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={{ flex: 1, alignItems: 'center' }}
+                  onPress={processImage}
+                >
+                  <Text style={{ color: '#007AFF', fontWeight: 'bold' }}>
+                    Pré-Processar Imagem
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            )}
+            <Button title="Reconhecer Texto" onPress={handleRecognizePress} />
+            {textImage != '' && (
+              <Text style={[styles.textInput, { marginVertical: 20 }]}>
+                {textImage}
+              </Text>
+            )}
+            <TextInput
+              style={styles.textInput}
+              placeholder="Digite seu prompt..."
+              placeholderTextColor="#999"
+              multiline
+            />
+
+            {isLoading ? ( // Exibe o loading enquanto o estado isLoading for true
+              <ActivityIndicator size="large" color="#007AFF" />
+            ) : (
+              <TouchableOpacity
+                style={styles.recognizeButton}
+                onPress={handleRecognizePress}
+              >
+                <Text style={styles.recognizeButtonText}>Reconhecer Texto</Text>
+              </TouchableOpacity>
+            )}
+          </ThemedView>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </PhotoProvider>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
+  containerMain: {
+    flex: 1,
+    justifyContent: 'space-between',
+    padding: 20,
+    backgroundColor: '#fff',
+  },
+  container: {
+    flex: 1,
+    justifyContent: 'center',
+    padding: 20,
+    backgroundColor: '#fff',
+    borderColor: '#ccc',
+    borderWidth: 1,
+    borderRadius: 12,
+    marginBottom: 60,
+    marginVertical: 20,
+    textAlign: 'center',
     alignItems: 'center',
-    gap: 8,
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  cameraButton: {
+    backgroundColor: '#007AFF',
+    padding: 12,
+    borderRadius: 10,
+    alignItems: 'center',
+    flexDirection: 'row',
+    alignSelf: 'center',
+    marginTop: 40,
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  cameraText: {
+    color: 'white',
+    marginLeft: 10,
+    fontWeight: 'bold',
+  },
+  textInput: {
+    borderColor: '#ccc',
+    borderWidth: 1,
+    borderRadius: 10,
+    padding: 12,
+    fontSize: 16,
+    minHeight: 100,
+    textAlignVertical: 'top',
+  },
+  previewImage: {
+    width: '100%',
+    height: 200,
+    borderRadius: 12,
+    marginVertical: 20,
+  },
+  recognizeButton: {
+    backgroundColor: '#007AFF',
+    padding: 12,
+    borderRadius: 10,
+    alignItems: 'center',
+    marginTop: 20,
+  },
+  recognizeButtonText: {
+    color: 'white',
+    fontWeight: 'bold',
+    fontSize: 16,
   },
 });
